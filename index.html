@@ -47,6 +47,7 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:8px 12px}
 <label>Spin</label><input type="range" id="ssp" min="-2" max="2" step=".05">
 <label>Position X</label><input type="range" id="sx" min="-15" max="15" step=".1">
 <label>Position Z</label><input type="range" id="sz" min="-15" max="15" step=".1">
+<div class="g" style="margin-top:6px"><button id="rx">Rotate X 90°</button><button id="rz">Rotate Z 90°</button></div>
 <button id="sdel" style="width:100%;margin-top:6px">Delete object</button></div>
 <h4>AI Director</h4>
 <div id="ai">
@@ -77,7 +78,7 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:8px 12px}
 <label style="margin:0"><input type="checkbox" id="lp"> Loop</label>
 <label style="margin:0">Length <input type="number" id="du" value="10" min="2" max="120" style="width:60px"> s</label>
 <span id="tm" style="color:var(--mu)">0.0 / 10.0</span>
-<button id="ex" style="margin-left:auto">Export WebM</button>
+<button id="ex" style="margin-left:auto">Export MP4</button>
 </div>
 <div id="tl"><div id="fill"></div><div id="ph"></div></div>
 </footer>
@@ -186,7 +187,9 @@ let sc=false;const scrub=e=>{const b=$('#tl').getBoundingClientRect();time=Math.
 $('#tl').onpointerdown=e=>{sc=true;scrub(e);$('#tl').setPointerCapture(e.pointerId)};$('#tl').onpointermove=e=>sc&&scrub(e);$('#tl').onpointerup=()=>sc=false;
 $('#ex').onclick=()=>{if(keys.length<2){say('Create a camera path first');return}const mt=['video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
  const r=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:12e6}),ch=[];r.ondataavailable=e=>ch.push(e.data);
- r.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='cheetahwk.webm';a.click();say('Export finished (saves directly in the desktop app)')};
+ r.onstop=async()=>{const bl=new Blob(ch,{type:'video/webm'});
+ if(window.cheetah&&window.cheetah.exportMp4){say('Converting to MP4…');try{const o=await window.cheetah.exportMp4(await bl.arrayBuffer());say(o.canceled?'Export canceled':o.ok?'Saved '+o.path:'MP4 conversion failed: '+o.error)}catch(e){say('MP4 conversion failed')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cheetahwk.webm';a.click();say('Web preview saves WebM; the desktop app exports MP4')};
  rec=r;r.start();time=0;follow=true;playing=true;$('#pl').textContent='❚❚ Pause';say('Recording…')};
 /* ---------- AI director ---------- */
 const AL={neon:['neon','cyber','city'],desert:['desert','sand','dune'],space:['space','planet','galaxy','star'],studio:['studio','product'],grid:['grid','blank']};
@@ -210,6 +213,8 @@ $('#ssp').oninput=e=>selA&&(selA.userData.spin=+e.target.value);
 $('#sx').oninput=e=>selA&&(selA.position.x=+e.target.value);
 $('#sz').oninput=e=>selA&&(selA.position.z=+e.target.value);
 $('#sdel').onclick=()=>{if(selA){actors.remove(selA);selectA(null)}};
+function tilt(ax){if(!selA||!selA.userData.name){say('Select an imported model first');return}const c=selA.children[0],p=selA.position.clone(),r=selA.rotation.clone(),s=selA.scale.clone();selA.position.set(0,0,0);selA.rotation.set(0,0,0);selA.scale.set(1,1,1);c.rotation[ax]+=Math.PI/2;c.position.set(0,0,0);selA.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c),m=b.getCenter(v());c.position.set(-m.x,-b.min.y,-m.z);selA.position.copy(p);selA.rotation.copy(r);selA.scale.copy(s)}
+$('#rx').onclick=()=>tilt('x');$('#rz').onclick=()=>tilt('z');
 let dn=null;cv.addEventListener('pointerdown',e=>dn={x:e.clientX,y:e.clientY});
 cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>4)return;const b=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1)),cam);const h=rc.intersectObjects(actors.children,true)[0];let o=h&&h.object;while(o&&o.parent!==actors)o=o.parent;selectA(o||null)});
 function place(o,name){o.traverse(q=>{if(q.isMesh)q.castShadow=q.receiveShadow=true});const g=new THREE.Group();g.add(o);let b=new THREE.Box3().setFromObject(o),z=b.getSize(v());o.scale.multiplyScalar(2.4/(Math.max(z.x,z.y,z.z)||1));b.setFromObject(o);const c=b.getCenter(v());o.position.set(-c.x,-b.min.y,-c.z);g.position.set((Math.random()-.5)*4,0,(Math.random()-.5)*4);g.userData={y0:0,spin:.3,bob:0,name};actors.add(g);selectA(g);say(name+' imported')}
@@ -217,7 +222,7 @@ function loadFile(f){const n=f.name,x=n.split('.').pop().toLowerCase(),r=new Fil
  if(!['glb','gltf','obj','stl'].includes(x)){say('Supported: .glb .gltf .obj .stl');return}
  r.onerror=()=>say('Could not read '+n);
  r.onload=()=>{try{if(x==='obj')place(new THREE.OBJLoader().parse(r.result),n);
- else if(x==='stl')place(new THREE.Mesh(new THREE.STLLoader().parse(r.result),M(PAL[0],{metalness:.3,roughness:.4})),n);
+ else if(x==='stl'){const g=new THREE.STLLoader().parse(r.result);g.rotateX(-Math.PI/2);place(new THREE.Mesh(g,M(PAL[0],{metalness:.3,roughness:.4})),n)}
  else new THREE.GLTFLoader().parse(r.result,'',g=>place(g.scene,n),()=>say('Could not parse '+n+' (use a self-contained .glb)'))}catch(e){say('Import failed: '+n)}};
  x==='obj'?r.readAsText(f):r.readAsArrayBuffer(f)}
 $('#up').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{[...e.target.files].forEach(loadFile);e.target.value=''};
