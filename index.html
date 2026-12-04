@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CheetahWK</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0f13;--pn:#171920;--ln:#2a2d38;--tx:#e8e9ee;--mu:#8b8fa0;--ac:#ffb300;--ac2:#ff6a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--ln);background:var(--pn)}
+.logo{font-weight:800;letter-spacing:.5px;font-size:16px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#st{color:var(--mu);margin-left:auto;font-size:12px}
+main{display:grid;grid-template-columns:230px 1fr 230px;min-height:0}
+aside{background:var(--pn);padding:10px;overflow:auto;border-right:1px solid var(--ln)}
+aside.r{border-right:0;border-left:1px solid var(--ln)}
+h4{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--mu)}h4:first-child{margin-top:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button,select,input[type=text],input[type=password],textarea,input[type=number]{background:#20232d;color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:600}
+textarea,input[type=text],input[type=password],select{width:100%;margin-bottom:6px}
+label{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:4px 0;color:var(--mu)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+#vp{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;background:#050507}
+#cv{display:block;touch-action:none;cursor:grab}
+#lb{position:absolute;inset:0;pointer-events:none;display:none}
+#lb.on{display:block}#lb i{position:absolute;left:0;right:0;height:11%;background:#000}#lb i:first-child{top:0}#lb i:last-child{bottom:0}
+#hint{position:absolute;left:10px;bottom:8px;color:#fff8;font-size:11px;pointer-events:none}
+footer{background:var(--pn);border-top:1px solid var(--ln);padding:8px 12px}
+.tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#tl{position:relative;height:34px;background:#20232d;border:1px solid var(--ln);border-radius:6px;cursor:pointer;touch-action:none}
+#fill{position:absolute;left:0;top:0;bottom:0;background:#ffb30022;pointer-events:none}
+#ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ac);pointer-events:none}
+.mk{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;background:var(--ac2);transform:rotate(45deg) scale(.7);border:2px solid #fff3}
+.mk.s{background:#fff}
+#ai small{color:var(--mu);display:block}
+@media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}aside{max-height:26vh}#vp{min-height:34vh}body{overflow:auto}}
+</style></head>
+<body>
+<header><span class="logo">CHEETAHWK</span><span style="color:var(--mu)">3D video studio</span><span id="st">Ready</span></header>
+<main>
+<aside>
+<h4>Stage</h4><div class="g" id="stages"></div>
+<h4>Add to scene</h4><div class="g" id="adds"></div>
+<button id="up" class="on" style="width:100%;margin-top:6px">⬆ Upload model (.glb .obj .stl)</button><input type="file" id="fi" accept=".glb,.gltf,.obj,.stl" multiple hidden>
+<button id="clr" style="width:100%;margin-top:6px">Clear actors</button>
+<div id="sel" style="display:none"><h4 id="sn">Selected</h4>
+<label>Scale</label><input type="range" id="ssc" min=".2" max="5" step=".05">
+<label>Spin</label><input type="range" id="ssp" min="-2" max="2" step=".05">
+<label>Position X</label><input type="range" id="sx" min="-15" max="15" step=".1">
+<label>Position Z</label><input type="range" id="sz" min="-15" max="15" step=".1">
+<button id="sdel" style="width:100%;margin-top:6px">Delete object</button></div>
+<h4>AI Director</h4>
+<div id="ai">
+<textarea id="pr" rows="3" placeholder="e.g. cyber city, 3 cubes and a figure, slow orbit"></textarea>
+<select id="pv"><option value="local">Built-in director</option><option value="remote">Custom model (OpenAI-compatible)</option></select>
+<div id="rm" style="display:none"><input type="text" id="ep" placeholder="Endpoint, e.g. http://localhost:11434/v1/chat/completions"><input type="text" id="mn" placeholder="Model name"><input type="password" id="ky" placeholder="API key (kept in memory only)"></div>
+<button id="go" style="width:100%" class="on">Direct scene</button>
+<small>Remote mode runs in the desktop app; local models (Ollama, LM Studio) work too.</small>
+</div>
+</aside>
+<div id="vp"><canvas id="cv"></canvas><div id="lb"><i></i><i></i></div><div id="hint">Drag: orbit 360° · Right-drag/Shift: pan · Wheel: dolly · Click: select · Drop files to import</div></div>
+<aside class="r">
+<h4>Camera moves</h4><div class="g" id="moves"></div>
+<h4>Lens &amp; look</h4>
+<label>FOV <span id="fv">50</span></label><input type="range" id="fov" min="18" max="100" value="50">
+<label>Ease in/out</label><input type="range" id="ease" min="0" max="1" step=".05" value=".8">
+<label>Handheld</label><input type="range" id="shk" min="0" max="1" step=".05" value="0">
+<label>Exposure</label><input type="range" id="exp" min=".3" max="2.2" step=".05" value="1">
+<label>Fog</label><input type="range" id="fog" min="0" max="1" step=".05" value=".4">
+<h4>Frame</h4>
+<select id="asp"><option value="1.7778">16:9</option><option value="0.5625">9:16 vertical</option><option value="1">1:1</option><option value="2.39">2.39:1 cinema</option></select>
+<label><span>Letterbox bars</span><input type="checkbox" id="lbx"></label>
+</aside>
+</main>
+<footer>
+<div class="tr">
+<button id="pl" class="on">▶ Play</button><button id="ak">+ Keyframe</button><button id="dk">Delete key</button><button id="ck">Clear path</button>
+<label style="margin:0"><input type="checkbox" id="lp"> Loop</label>
+<label style="margin:0">Length <input type="number" id="du" value="10" min="2" max="120" style="width:60px"> s</label>
+<span id="tm" style="color:var(--mu)">0.0 / 10.0</span>
+<button id="ex" style="margin-left:auto">Export WebM</button>
+</div>
+<div id="tl"><div id="fill"></div><div id="ph"></div></div>
+</footer>
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/GLTFLoader.js"></script>
+<script src="./vendor/OBJLoader.js"></script>
+<script src="./vendor/STLLoader.js"></script>
+<script>
+const $=s=>document.querySelector(s),v=(x,y,z)=>new THREE.Vector3(x,y,z),say=t=>$('#st').textContent=t;
+const cv=$('#cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+R.shadowMap.enabled=true;R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,16/9,.1,600);
+const rig={yaw:.8,pitch:.3,dist:12,t:v(0,1.2,0)},C=v(0,1.2,0),lastP=v();
+let dur=10,time=0,playing=false,follow=false,keys=[],sel=-1,rec=null,fov=50,bg=0x1b1e26,stageName='studio';
+function rigPos(){const{yaw,pitch,dist,t}=rig;return lastP.set(t.x+dist*Math.cos(pitch)*Math.sin(yaw),t.y+dist*Math.sin(pitch),t.z+dist*Math.cos(pitch)*Math.cos(yaw))}
+/* ---------- stages ---------- */
+const stageG=new THREE.Group();S.add(stageG);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o));
+function add(m,x=0,y=0,z=0){m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;stageG.add(m);return m}
+function sun(c,i,x,y,z){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-18,right:18,top:18,bottom:-18});stageG.add(l)}
+const floor=(c,o)=>{const f=add(new THREE.Mesh(new THREE.CircleGeometry(60,64),M(c,o)));f.rotation.x=-Math.PI/2;f.castShadow=false};
+const STAGES={
+studio(){bg=0x1b1e26;floor(0x2b2f3a);stageG.add(new THREE.AmbientLight(0x8890a8,.5));sun(0xffffff,1.1,6,10,6);const p=new THREE.PointLight(0x55aaff,1.2,40);p.position.set(-8,5,-6);stageG.add(p)},
+neon(){bg=0x07040f;floor(0x0b0a16,{metalness:.7,roughness:.3});const g=new THREE.GridHelper(120,80,0xff2bd6,0x2a1a55);g.position.y=.01;stageG.add(g);
+ for(let i=0;i<46;i++){const a=Math.random()*6.28,r=14+Math.random()*34,h=4+Math.random()*20,c=Math.random()<.5?0x00e5ff:0xff2bd6;add(new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*3,h,3+Math.random()*3),M(0x0c0c18,{emissive:c,emissiveIntensity:.18})),Math.cos(a)*r,h/2,Math.sin(a)*r)}
+ stageG.add(new THREE.AmbientLight(0x443377,.6));[[0xff2bd6,-6,4,4],[0x00e5ff,6,4,-4]].forEach(([c,x,y,z])=>{const p=new THREE.PointLight(c,2,30);p.position.set(x,y,z);stageG.add(p)})},
+desert(){bg=0xf0b27a;floor(0xd9a066,{roughness:1});for(let i=0;i<14;i++){const a=i/14*6.28,r=28+Math.random()*10;const d=add(new THREE.Mesh(new THREE.SphereGeometry(10+Math.random()*6,24,16),M(0xd49a5c,{roughness:1})),Math.cos(a)*r,-2,Math.sin(a)*r);d.scale.y=.4}
+ stageG.add(new THREE.HemisphereLight(0xffe2b8,0x8a5a2b,.8));sun(0xffd9a0,1.5,-10,12,8)},
+space(){bg=0x000005;const n=1600,a=new Float32Array(n*3);for(let i=0;i<n;i++){const p=v(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(300);a.set([p.x,p.y,p.z],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));stageG.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.3,sizeAttenuation:false})));
+ add(new THREE.Mesh(new THREE.SphereGeometry(18,48,32),M(0x4466aa,{roughness:.9})),-45,14,-70);add(new THREE.Mesh(new THREE.CylinderGeometry(7,7,.3,64),M(0x99a,{metalness:.8,roughness:.2})));
+ stageG.add(new THREE.AmbientLight(0x223355,.5));sun(0xffffff,1.3,8,10,-4)},
+grid(){bg=0x101114;const g=new THREE.GridHelper(80,80,0x666a7a,0x2a2d38);stageG.add(g);stageG.add(new THREE.AmbientLight(0xffffff,.7));sun(0xffffff,.8,5,9,5)}};
+function setStage(n){while(stageG.children.length)stageG.remove(stageG.children[0]);stageName=n;STAGES[n]();S.background=new THREE.Color(bg);fogUpd();
+ document.querySelectorAll('#stages button').forEach(b=>b.classList.toggle('on',b.dataset.k===n))}
+function fogUpd(){const f=+$('#fog').value;S.fog=f>0?new THREE.FogExp2(bg,f*.02):null}
+/* ---------- actors ---------- */
+const actors=new THREE.Group();S.add(actors);const NOBOB=['figure','tree','screen'],PAL=[0xff6a00,0x00c2ff,0xb066ff,0x3ddc84,0xffd43b,0xff4d6d];
+function addActor(type,x=(Math.random()-.5)*7,z=(Math.random()-.5)*7){const c=PAL[Math.random()*PAL.length|0],m=M(c,{metalness:.3,roughness:.4});let o,y0=.7;
+ if(type==='cube')o=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),m);
+ else if(type==='sphere'){o=new THREE.Mesh(new THREE.SphereGeometry(.8,32,20),m);y0=.8}
+ else if(type==='torus'){o=new THREE.Mesh(new THREE.TorusKnotGeometry(.6,.2,100,12),m);y0=1.3}
+ else if(type==='cone'){o=new THREE.Mesh(new THREE.ConeGeometry(.8,1.6,32),m);y0=.8}
+ else if(type==='cylinder')o=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,1.4,32),m);
+ else if(type==='pyramid'){const g=new THREE.ConeGeometry(1.1,1.5,4);g.rotateY(Math.PI/4);o=new THREE.Mesh(g,m);y0=.75}
+ else if(type==='gem'){o=new THREE.Mesh(new THREE.OctahedronGeometry(1),M(c,{metalness:.8,roughness:.15}));y0=1}
+ else if(type==='ico'){o=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,0),m);y0=.9}
+ else if(type==='donut'){const g=new THREE.TorusGeometry(.7,.3,16,40);g.rotateX(Math.PI/2);o=new THREE.Mesh(g,m);y0=.3}
+ else if(type==='screen'){o=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.8,.1),M(0x111111,{emissive:c,emissiveIntensity:.6}));y0=.9}
+ else if(type==='tree'){o=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.8,10),M(0x6b4423)),a=new THREE.Mesh(new THREE.ConeGeometry(.8,1.3,16),M(0x2e8b57)),b2=new THREE.Mesh(new THREE.ConeGeometry(.6,1.1,16),M(0x3cb371));t.position.y=.4;a.position.y=1.4;b2.position.y=2.1;o.add(t,a,b2);y0=0}
+ else{o=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1.4,20),m),h=new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),M(0xf1d3b5));b.position.y=.7;h.position.y=1.7;o.add(b,h);y0=0}
+ o.traverse(q=>q.castShadow=true);o.position.set(x,y0,z);o.userData={y0,spin:(Math.random()*.8+.2)*(Math.random()<.5?-1:1),bob:NOBOB.includes(type)?0:1};actors.add(o);return o}
+function animScene(t){actors.children.forEach((o,i)=>{o.rotation.y=o.userData.spin*t;o.position.y=o.userData.y0+Math.sin(t*2+i)*.15*o.userData.bob})}
+/* ---------- camera track ---------- */
+const cr=(a,b,c,d,f)=>.5*(2*b+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
+const crv=(a,b,c,d,f)=>v(cr(a.x,b.x,c.x,d.x,f),cr(a.y,b.y,c.y,d.y,f),cr(a.z,b.z,c.z,d.z,f));
+function evalTrack(tm){const k=keys,n=k.length;let tt=Math.min(1,Math.max(0,tm/dur));const s=tt*tt*tt*(tt*(tt*6-15)+10);tt+=(s-tt)*+$('#ease').value;let T=tt*dur,i=0;
+ while(i<n-2&&T>k[i+1].t)i++;const a=k[i],b=k[i+1];let f=Math.min(1,Math.max(0,(T-a.t)/((b.t-a.t)||1)));
+ const q=j=>k[Math.min(n-1,Math.max(0,j))];const p=crv(q(i-1).p,a.p,b.p,q(i+2).p,f),l=crv(q(i-1).l,a.l,b.l,q(i+2).l,f);
+ fov=a.fov+(b.fov-a.fov)*f;const o=p.clone().sub(l);rig.t.copy(l);rig.dist=Math.max(.5,o.length());rig.pitch=Math.asin(o.y/rig.dist);rig.yaw=Math.atan2(o.x,o.z)}
+/* presets generate editable keyframes */
+const pol=(a,r,h)=>v(Math.sin(a)*r,h,Math.cos(a)*r);
+const MOVES={'Orbit 360°':(y,r,h)=>Array.from({length:13},(_,i)=>pol(y+i/12*6.2832,r,h)),
+'Dolly In':(y,r,h)=>[pol(y,r*1.7,h+1),pol(y,r*1.1,h+.4),pol(y,r*.55,h)],
+'Dolly Out':(y,r,h)=>[pol(y,r*.5,h),pol(y,r*1,h+.5),pol(y,r*1.8,h+1.2)],
+'Crane Up':(y,r,h)=>[pol(y,r,.6),pol(y+.5,r*.9,r*.5),pol(y+1,r*.8,r*.95)],
+'Spiral In':(y,r,h)=>Array.from({length:9},(_,i)=>pol(y+i/8*9.4,r*(1.6-i/8),1+i*.45)),
+'Reveal':(y,r,h)=>[pol(y+2.8,r*.35,1.6),pol(y+1.3,r*.8,2.6),pol(y,r*1.3,h+1.2)]};
+function setKeys(ps){const n=ps.length;keys=ps.map((p,i)=>({t:i/(n-1)*dur,p,l:C.clone(),fov}));sel=-1;time=0;follow=true;marks()}
+function marks(){document.querySelectorAll('.mk').forEach(e=>e.remove());keys.forEach((k,i)=>{const e=document.createElement('div');e.className='mk'+(i===sel?' s':'');e.style.left=k.t/dur*100+'%';
+ e.onpointerdown=ev=>{ev.stopPropagation();sel=i;time=k.t;follow=true;marks()};$('#tl').appendChild(e)})}
+/* ---------- orbit controls ---------- */
+let drag=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey};follow=false;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.pan){const r=v(Math.cos(rig.yaw),0,-Math.sin(rig.yaw)),k=rig.dist*.0016;rig.t.addScaledVector(r,-dx*k);rig.t.y+=dy*k}
+ else{rig.yaw-=dx*.006;rig.pitch=Math.max(-1.5,Math.min(1.5,rig.pitch+dy*.006))}});
+cv.addEventListener('wheel',e=>{e.preventDefault();follow=false;rig.dist=Math.max(1,Math.min(90,rig.dist*Math.exp(e.deltaY*.001)))},{passive:false});
+/* ---------- layout ---------- */
+function resize(){const b=$('#vp'),a=+$('#asp').value;let w=b.clientWidth,h=w/a;if(h>b.clientHeight){h=b.clientHeight;w=h*a}w=Math.max(40,w|0);h=Math.max(40,h|0);R.setSize(w,h);cam.aspect=a;cam.updateProjectionMatrix();const l=$('#lb');l.style.width=w+'px';l.style.height=h+'px';l.style.left=(b.clientWidth-w)/2+'px';l.style.top=(b.clientHeight-h)/2+'px';l.style.inset='auto';l.style.position='absolute';l.style.left=(b.clientWidth-w)/2+'px';l.style.top=(b.clientHeight-h)/2+'px'}
+new ResizeObserver(resize).observe($('#vp'));$('#asp').onchange=resize;$('#lbx').onchange=e=>$('#lb').classList.toggle('on',e.target.checked);
+/* ---------- loop ---------- */
+let last=performance.now();
+function tick(now){const dt=Math.min(.1,(now-last)/1e3);last=now;
+ if(playing){time+=dt;if(time>=dur){if($('#lp').checked&&!rec)time=0;else{time=dur;playing=false;$('#pl').textContent='▶ Play';if(rec){rec.stop();rec=null}}}}
+ if(follow&&keys.length>1)evalTrack(time);else{cam.fov=fov}
+ if(follow&&keys.length>1)cam.fov=fov;
+ cam.position.copy(rigPos());cam.lookAt(rig.t);cam.updateProjectionMatrix();
+ const s=+$('#shk').value;if(s>0){const q=now/1e3;cam.position.x+=s*.06*Math.sin(q*7.1)*Math.cos(q*3.3);cam.position.y+=s*.05*Math.sin(q*9.7);cam.rotateZ(s*.006*Math.sin(q*5.3));cam.rotateX(s*.004*Math.sin(q*8.1))}
+ animScene(time);if(selA)bh.setFromObject(selA);R.toneMappingExposure=+$('#exp').value;R.toneMapping=THREE.ACESFilmicToneMapping;R.render(S,cam);
+ $('#ph').style.left=time/dur*100+'%';$('#fill').style.width=time/dur*100+'%';$('#tm').textContent=time.toFixed(1)+' / '+dur.toFixed(1);requestAnimationFrame(tick)}
+/* ---------- UI wiring ---------- */
+const mk=(host,label,fn,k)=>{const b=document.createElement('button');b.textContent=label;if(k)b.dataset.k=k;b.onclick=fn;$(host).appendChild(b)};
+[['studio','Studio'],['neon','Neon City'],['desert','Desert'],['space','Deep Space'],['grid','Blank Grid']].forEach(([k,l])=>mk('#stages',l,()=>setStage(k),k));
+[['cube','Cube'],['sphere','Sphere'],['cone','Cone'],['cylinder','Cylinder'],['pyramid','Pyramid'],['ico','Icosahedron'],['gem','Gem'],['donut','Donut'],['torus','Knot'],['tree','Tree'],['figure','Figure'],['screen','Screen']].forEach(([k,l])=>mk('#adds',l,()=>selectA(addActor(k))));
+Object.keys(MOVES).forEach(n=>mk('#moves',n,()=>{const r=Math.max(6,Math.min(24,rig.dist));setKeys(MOVES[n](rig.yaw,r,Math.max(2,r*.28)));say(n+' applied. Press play');}));
+$('#clr').onclick=()=>{while(actors.children.length)actors.remove(actors.children[0]);selectA(null)};
+$('#fov').oninput=e=>{fov=+e.target.value;$('#fv').textContent=fov};$('#fog').oninput=fogUpd;
+$('#pl').onclick=()=>{if(keys.length<2){say('Pick a camera move or add 2+ keyframes');return}if(time>=dur)time=0;playing=!playing;follow=true;$('#pl').textContent=playing?'❚❚ Pause':'▶ Play'};
+$('#ak').onclick=()=>{keys.push({t:time,p:rigPos().clone(),l:rig.t.clone(),fov});keys.sort((a,b)=>a.t-b.t);sel=keys.findIndex(k=>k.t===time);marks();say('Keyframe added at '+time.toFixed(1)+'s')};
+$('#dk').onclick=()=>{if(sel>=0){keys.splice(sel,1);sel=-1;marks()}};$('#ck').onclick=()=>{keys=[];follow=false;marks()};
+$('#du').onchange=e=>{const d=Math.max(2,Math.min(120,+e.target.value||10)),r=d/dur;keys.forEach(k=>k.t*=r);time*=r;dur=d;marks()};
+let sc=false;const scrub=e=>{const b=$('#tl').getBoundingClientRect();time=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*dur;follow=true};
+$('#tl').onpointerdown=e=>{sc=true;scrub(e);$('#tl').setPointerCapture(e.pointerId)};$('#tl').onpointermove=e=>sc&&scrub(e);$('#tl').onpointerup=()=>sc=false;
+$('#ex').onclick=()=>{if(keys.length<2){say('Create a camera path first');return}const mt=['video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ const r=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:12e6}),ch=[];r.ondataavailable=e=>ch.push(e.data);
+ r.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='cheetahwk.webm';a.click();say('Export finished (saves directly in the desktop app)')};
+ rec=r;r.start();time=0;follow=true;playing=true;$('#pl').textContent='❚❚ Pause';say('Recording…')};
+/* ---------- AI director ---------- */
+const AL={neon:['neon','cyber','city'],desert:['desert','sand','dune'],space:['space','planet','galaxy','star'],studio:['studio','product'],grid:['grid','blank']};
+const MV={'Orbit 360°':['orbit','spin','around'],'Dolly In':['push','dolly in','closer'],'Dolly Out':['pull back','dolly out','away'],'Crane Up':['crane','rise'],'Spiral In':['spiral'],'Reveal':['reveal']};
+function localPlan(t){t=t.toLowerCase();const p={objects:[]};for(const k in AL)if(AL[k].some(w=>t.includes(w)))p.stage=k;for(const k in MV)if(MV[k].some(w=>t.includes(w)))p.camera=k;
+ const d=t.match(/(\d+)\s*(s|sec)/);if(d)p.duration=+d[1];else if(/slow/.test(t))p.duration=16;else if(/fast|quick/.test(t))p.duration=5;
+ for(const m of t.matchAll(/(\d+)?\s*(cube|sphere|knot|torus|figure|person|actor)s?/g))p.objects.push({type:/knot|torus/.test(m[2])?'torus':/figure|person|actor/.test(m[2])?'figure':m[2],count:+m[1]||1});return p}
+function applyPlan(p){if(p.stage&&STAGES[p.stage])setStage(p.stage);if(p.objects&&p.objects.length){while(actors.children.length)actors.remove(actors.children[0]);p.objects.forEach(o=>{for(let i=0;i<Math.min(12,o.count||1);i++)addActor(o.type)})}
+ if(p.duration){dur=Math.max(2,Math.min(120,p.duration));$('#du').value=dur}if(p.camera&&MOVES[p.camera]){const r=Math.max(6,Math.min(24,rig.dist));setKeys(MOVES[p.camera](rig.yaw,r,Math.max(2,r*.28)))}say('Scene directed')}
+$('#pv').onchange=e=>$('#rm').style.display=e.target.value==='remote'?'block':'none';
+$('#go').onclick=async()=>{const t=$('#pr').value.trim();if(!t)return;
+ if($('#pv').value==='local'){applyPlan(localPlan(t));return}
+ try{say('Asking model…');const sys='You are a film director. Reply ONLY with JSON: {"stage":"studio|neon|desert|space|grid","objects":[{"type":"cube|sphere|torus|figure","count":1}],"camera":"Orbit 360°|Dolly In|Dolly Out|Crane Up|Spiral In|Reveal","duration":10}';
+ const res=await (window.cheetah?window.cheetah.fetch:fetch)($('#ep').value,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('#ky').value},body:JSON.stringify({model:$('#mn').value,messages:[{role:'system',content:sys},{role:'user',content:t}]})});
+ const j=await res.json(),txt=j.choices[0].message.content;applyPlan(JSON.parse(txt.match(/\{[\s\S]*\}/)[0]))}catch(e){say('Model call failed (use the desktop app, or the built-in director)')}};
+/* ---------- selection & import ---------- */
+const bh=new THREE.BoxHelper(new THREE.Object3D(),0xffb300);bh.visible=false;S.add(bh);let selA=null;
+function selectA(o){selA=o;bh.visible=!!o;$('#sel').style.display=o?'block':'none';if(o){$('#ssc').value=o.scale.x;$('#ssp').value=o.userData.spin;$('#sx').value=o.position.x;$('#sz').value=o.position.z;$('#sn').textContent='Selected: '+(o.userData.name||'Object')}}
+$('#ssc').oninput=e=>selA&&selA.scale.setScalar(+e.target.value);
+$('#ssp').oninput=e=>selA&&(selA.userData.spin=+e.target.value);
+$('#sx').oninput=e=>selA&&(selA.position.x=+e.target.value);
+$('#sz').oninput=e=>selA&&(selA.position.z=+e.target.value);
+$('#sdel').onclick=()=>{if(selA){actors.remove(selA);selectA(null)}};
+let dn=null;cv.addEventListener('pointerdown',e=>dn={x:e.clientX,y:e.clientY});
+cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>4)return;const b=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1)),cam);const h=rc.intersectObjects(actors.children,true)[0];let o=h&&h.object;while(o&&o.parent!==actors)o=o.parent;selectA(o||null)});
+function place(o,name){o.traverse(q=>{if(q.isMesh)q.castShadow=q.receiveShadow=true});const g=new THREE.Group();g.add(o);let b=new THREE.Box3().setFromObject(o),z=b.getSize(v());o.scale.multiplyScalar(2.4/(Math.max(z.x,z.y,z.z)||1));b.setFromObject(o);const c=b.getCenter(v());o.position.set(-c.x,-b.min.y,-c.z);g.position.set((Math.random()-.5)*4,0,(Math.random()-.5)*4);g.userData={y0:0,spin:.3,bob:0,name};actors.add(g);selectA(g);say(name+' imported')}
+function loadFile(f){const n=f.name,x=n.split('.').pop().toLowerCase(),r=new FileReader();
+ if(!['glb','gltf','obj','stl'].includes(x)){say('Supported: .glb .gltf .obj .stl');return}
+ r.onerror=()=>say('Could not read '+n);
+ r.onload=()=>{try{if(x==='obj')place(new THREE.OBJLoader().parse(r.result),n);
+ else if(x==='stl')place(new THREE.Mesh(new THREE.STLLoader().parse(r.result),M(PAL[0],{metalness:.3,roughness:.4})),n);
+ else new THREE.GLTFLoader().parse(r.result,'',g=>place(g.scene,n),()=>say('Could not parse '+n+' (use a self-contained .glb)'))}catch(e){say('Import failed: '+n)}};
+ x==='obj'?r.readAsText(f):r.readAsArrayBuffer(f)}
+$('#up').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{[...e.target.files].forEach(loadFile);e.target.value=''};
+$('#vp').ondragover=e=>e.preventDefault();$('#vp').ondrop=e=>{e.preventDefault();[...e.dataTransfer.files].forEach(loadFile)};
+/* ---------- boot ---------- */
+setStage('studio');['figure','cube','torus','sphere'].forEach((t,i)=>addActor(t,[-2.5,2.5,0,-1][i],[0,0,2.5,-3][i]));
+resize();setKeys(MOVES['Orbit 360°'](rig.yaw,12,3.4));follow=false;requestAnimationFrame(tick);
+</script></body></html>

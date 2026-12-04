@@ -1,0 +1,26 @@
+{
+  "name": "cheetahwk",
+  "productName": "CheetahWK",
+  "version": "0.1.0",
+  "description": "3D viewport video editor with AI scene direction",
+  "author": "CheetahWK",
+  "main": "main.js",
+  "scripts": {
+    "postinstall": "node scripts/vendor.js",
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "dependencies": { "three": "0.128.0" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "build": {
+    "appId": "com.cheetahwk.app",
+    "productName": "CheetahWK",
+    "directories": { "buildResources": "build", "output": "dist" },
+    "files": ["main.js", "preload.js", "index.html", "vendor/**"],
+    "mac": { "category": "public.app-category.video", "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }] },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
